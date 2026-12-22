@@ -15,6 +15,7 @@ models are the friendly, stable surface — build them with the
 from __future__ import annotations
 
 import dataclasses
+import datetime
 import html
 import re
 from dataclasses import dataclass, field
@@ -27,7 +28,9 @@ BASE = "https://www.classicalarchives.com"
 # ---------------------------------------------------------------------------
 
 _TAG_RE = re.compile(r"<[^>]+>")
-_PLAIN_DATE = re.compile(r"[0-9]+(/[0-9]+)*")
+_EXACT_DATE = re.compile(r"[0-9]{3,4}(/(0[0-9]|1[0-2])(/[0-3][0-9])?)?")
+_NEAR_YEAR = re.compile(r"(?:c\.\s*)?([0-9]{3,4})(?:/[0-9]{2})?")
+_MAX_AGE = 110
 _DASH = re.compile(r"[-\u2013\u2014]")
 
 
@@ -78,27 +81,42 @@ def _flatten_works(nodes: Any, path: Optional[List[str]] = None):
             yield from _flatten_works(children, path + [node.get("title", "")])
 
 
-def _death(birth: Optional[str], death: Optional[str]) -> Optional[str]:
-    """*death*, or ``"?"`` when nothing shows that the composer is alive.
+def _date(text: Optional[str]) -> tuple[Optional[str], Optional[str], Optional[int]]:
+    """``(exact date, other text, year)`` of one date as the site writes it."""
+    if not text:
+        return None, None, None
+    if _EXACT_DATE.fullmatch(text):
+        return text, None, int(text.split("/")[0])
+    # "c. 1521" and "1450/55" name a year; "after 1500" and "fl. 1430" do not
+    year = _NEAR_YEAR.fullmatch(text)
+    return None, text, int(year.group(1)) if year else None
 
-    The site leaves a living composer's death empty, after a plain birth date.
+
+def _lifedates(birth_raw: Optional[str], death_raw: Optional[str]) -> Dict[str, Any]:
+    """The date fields of a composer, from the site's birth and death texts.
+
+    The site leaves a living composer's death empty. It also does so for some
+    composers of past centuries, so only an exact birth in the last
+    ``_MAX_AGE`` years reads as alive.
     """
-    if death or (birth and _PLAIN_DATE.fullmatch(birth)):
-        return death or None
-    return "?"
+    birth, birth_text, birth_year = _date(birth_raw)
+    death, death_text, death_year = _date(death_raw)
+    if death_raw and death_raw != "?":
+        status = "dead"
+    elif not death_raw and birth and birth_year >= datetime.date.today().year - _MAX_AGE:
+        status = "alive"
+    else:
+        status = "unknown"
+    return {"birth": birth, "birth_text": birth_text, "birth_year": birth_year,
+            "death": death, "death_text": death_text, "death_year": death_year,
+            "death_status": status}
 
 
-def _parse_life(life: Optional[str]) -> tuple[Optional[str], Optional[str]]:
-    """Split a ``"(1685-1750)"`` / ``"(c. 1520-c. 1550)"`` lifedate string into
-    ``(birth, death)``, and keep the words that mark a date as approximate."""
-    if not life:
-        return None, None
-    text = life.strip().strip("()").strip()
+def _parse_life(life: Optional[str]) -> Dict[str, Any]:
+    """The date fields from a ``"(1685-1750)"`` lifedate string."""
+    text = (life or "").strip().strip("()").strip()
     birth, *rest = [part.strip() for part in _DASH.split(text, maxsplit=1)]
-    death = rest[0] if rest else ""
-    if not birth and not death:
-        return None, "?"
-    return birth or None, _death(birth, death)
+    return _lifedates(birth or None, rest[0] if rest and rest[0] else None)
 
 
 # ---------------------------------------------------------------------------
@@ -125,8 +143,13 @@ class Composer:
     composer_id: int
     name: str                          # surname-first, e.g. "Bach, Johann Sebastian"
     country: Optional[str] = None      # ISO 3166-1 alpha-3, e.g. "DEU"
-    birth: Optional[str] = None        # e.g. "1685", "c. 1521", "after 1500"
-    death: Optional[str] = None        # None: alive; "?": not known
+    birth: Optional[str] = None        # exact: "1685" or "1685/03/21"
+    death: Optional[str] = None        # exact, like birth
+    birth_text: Optional[str] = None   # not exact: "c. 1521", "after 1500", "?"
+    death_text: Optional[str] = None
+    birth_year: Optional[int] = None   # also for "c. 1521"
+    death_year: Optional[int] = None
+    death_status: str = "unknown"      # "alive", "dead" or "unknown"
     flourished: Optional[int] = None   # site sort key (approx. activity year)
     image: Optional[str] = None
     n_recordings: Optional[int] = None
@@ -143,8 +166,7 @@ class Composer:
             composer_id=int(d["id"]),
             name=d.get("n", ""),
             country=d.get("nat"),
-            birth=d.get("b"),
-            death=_death(d.get("b"), d.get("d")),
+            **_lifedates(d.get("b"), d.get("d")),
             flourished=d.get("f"),
             image=_abs_image(d.get("img")),
             n_recordings=d.get("rec"),
@@ -329,8 +351,13 @@ class ComposerDetail:
     name: str                          # display form, e.g. "Johann Sebastian Bach"
     country: Optional[str] = None
     life: Optional[str] = None         # raw lifedates, e.g. "(1685-1750)"
-    birth: Optional[str] = None        # parsed from `life`
+    birth: Optional[str] = None        # parsed from `life`, see Composer
     death: Optional[str] = None
+    birth_text: Optional[str] = None
+    death_text: Optional[str] = None
+    birth_year: Optional[int] = None
+    death_year: Optional[int] = None
+    death_status: str = "unknown"
     period: Optional[str] = None       # e.g. "Baroque"
     image: Optional[str] = None
     bio: Optional[str] = None          # plain-text biography
@@ -347,7 +374,6 @@ class ComposerDetail:
     @classmethod
     def from_api(cls, d: Dict[str, Any]) -> "ComposerDetail":
         life = d.get("d")
-        birth, death = _parse_life(life)
         bio_html = d.get("bio") or []
         if isinstance(bio_html, str):
             bio_html = [bio_html]
@@ -360,8 +386,7 @@ class ComposerDetail:
             name=d.get("name", ""),
             country=d.get("n"),
             life=life,
-            birth=birth,
-            death=death,
+            **_parse_life(life),
             period=d.get("p"),
             image=_abs_image(d.get("img")),
             bio=_strip_html(bio_html),

@@ -48,29 +48,46 @@ def test_an_accented_match_comes_first(monkeypatch):
     assert _ids("andre") == [1, 2]
 
 
-@pytest.mark.parametrize("life,birth,death", [
-    ("(1685-1750)", "1685", "1750"),
-    ("(1947/02/15-)", "1947/02/15", None),
-    ("(c. 1520-c. 1550)", "c. 1520", "c. 1550"),
-    ("(c. 1521-)", "c. 1521", "?"),
-    ("(c. 1521)", "c. 1521", "?"),
-    ("(?-1550)", "?", "1550"),
-    ("(1520-?)", "1520", "?"),
-    ("(after 1500-)", "after 1500", "?"),
-    ("(1450/55-1521)", "1450/55", "1521"),
-    ("(fl. 1430)", "fl. 1430", "?"),
-    ("(13th c.)", "13th c.", "?"),
-    ("(-)", None, "?"),
-    (None, None, None),
-])
-def test_life(life, birth, death):
-    detail = ComposerDetail.from_api({"id": 1, "d": life})
-    assert (detail.birth, detail.death) == (birth, death)
+# (birth, birth_text, birth_year), (death, death_text, death_year), status
+NONE = (None, None, None)
 
 
-@pytest.mark.parametrize("dates,death", [
-    ({"b": "1981"}, None), ({"b": "c. 1521"}, "?"), ({"b": "after 1500"}, "?"),
-    ({}, "?"), ({"b": "c. 1520", "d": "c. 1550"}, "c. 1550"),
+def _exact(date):
+    return date, None, int(date[:4])
+
+
+def _text(text, year=None):
+    return None, text, year
+
+
+@pytest.mark.parametrize("life,birth,death,status", [
+    ("(1685-1750)", _exact("1685"), _exact("1750"), "dead"),
+    ("(1947/02/15-)", _exact("1947/02/15"), NONE, "alive"),
+    ("(1947-)", _exact("1947"), NONE, "alive"),
+    ("(1666-)", _exact("1666"), NONE, "unknown"),
+    ("(1783/03-1850)", _exact("1783/03"), _exact("1850"), "dead"),
+    ("(c. 1521-)", _text("c. 1521", 1521), NONE, "unknown"),
+    ("(c. 1520-c. 1550)", _text("c. 1520", 1520), _text("c. 1550", 1550), "dead"),
+    ("(?-1550)", _text("?"), _exact("1550"), "dead"),
+    ("(1520-?)", _exact("1520"), _text("?"), "unknown"),
+    ("(1500-after 1550)", _exact("1500"), _text("after 1550"), "dead"),
+    ("(after 1500-)", _text("after 1500"), NONE, "unknown"),
+    ("(1450/55-1521)", _text("1450/55", 1450), _exact("1521"), "dead"),
+    ("(1450/55)", _text("1450/55", 1450), NONE, "unknown"),
+    ("(fl. 1430)", _text("fl. 1430"), NONE, "unknown"),
+    ("(13th c.-13th c.)", _text("13th c."), _text("13th c."), "dead"),
+    ("(-)", NONE, NONE, "unknown"),
+    (None, NONE, NONE, "unknown"),
 ])
-def test_a_listed_composer_with_an_unknown_date_is_not_alive(dates, death):
-    assert Composer.from_api({"id": 1, **dates}).death == death
+def test_life_dates(life, birth, death, status):
+    for model in (ComposerDetail.from_api({"id": 1, "d": life}),
+                  Composer.from_api(_listed(life))):
+        assert (model.birth, model.birth_text, model.birth_year) == birth
+        assert (model.death, model.death_text, model.death_year) == death
+        assert model.death_status == status
+
+
+def _listed(life):
+    """The list reply's fields for the same dates."""
+    born, _, died = (life or "").strip("()").partition("-")
+    return {"id": 1, **({"b": born} if born else {}), **({"d": died} if died else {})}
