@@ -20,8 +20,13 @@ two grades:
 | `name` | string | `"Bach, Johann Sebastian"` |
 | `display_name` | string | `"Johann Sebastian Bach"` |
 | `country` | string | `"DEU"` (ISO 3166-1 alpha-3) |
-| `birth` | string | `"1685"` |
-| `death` | string | `"1750"` |
+| `birth` | string | `"1685"`; only an exact date, else null |
+| `death` | string | `"1750"`; only an exact date, else null |
+| `birth_text` | string | `"c. 1521"`; a date that is not exact, else null |
+| `death_text` | string | `"after 1500"`; a date that is not exact, else null |
+| `birth_year` | int64 | `1685`; null when no year is known |
+| `death_year` | int64 | `1750`; null when no year is known |
+| `death_status` | string | `"alive"`, `"dead"` or `"unknown"` |
 | `flourished` | int64 | `3363` (site sort key) |
 | `image_url` | string | cover URL or null |
 | `url` | string | canonical page |
