@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.2a1](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.2a1) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.1a6...0.0.2a1)
+
+**Merged pull requests:**
+
+- fix: require Python 3.11 or later [\#11](https://github.com/LeMetadatarr/pyclassicalarchives/pull/11) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a6](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.1a6) (2026-12-22)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.1a5...0.0.1a6)
