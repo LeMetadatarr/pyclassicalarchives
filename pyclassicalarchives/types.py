@@ -27,7 +27,8 @@ BASE = "https://www.classicalarchives.com"
 # ---------------------------------------------------------------------------
 
 _TAG_RE = re.compile(r"<[^>]+>")
-_LIFE_RE = re.compile(r"\(?\s*([0-9/]+)?\s*-\s*([0-9/]+)?\s*\)?")
+_PLAIN_DATE = re.compile(r"[0-9]+(/[0-9]+)*")
+_DASH = re.compile(r"[-\u2013\u2014]")
 
 
 def _abs_image(img: Optional[str]) -> Optional[str]:
@@ -77,15 +78,27 @@ def _flatten_works(nodes: Any, path: Optional[List[str]] = None):
             yield from _flatten_works(children, path + [node.get("title", "")])
 
 
+def _death(birth: Optional[str], death: Optional[str]) -> Optional[str]:
+    """*death*, or ``"?"`` when nothing shows that the composer is alive.
+
+    The site leaves a living composer's death empty, after a plain birth date.
+    """
+    if death or (birth and _PLAIN_DATE.fullmatch(birth)):
+        return death or None
+    return "?"
+
+
 def _parse_life(life: Optional[str]) -> tuple[Optional[str], Optional[str]]:
-    """Parse a ``"(1685-1750)"`` / ``"(1947/02/15-)"`` lifedate string into
-    ``(birth, death)``."""
+    """Split a ``"(1685-1750)"`` / ``"(c. 1520-c. 1550)"`` lifedate string into
+    ``(birth, death)``, and keep the words that mark a date as approximate."""
     if not life:
         return None, None
-    m = _LIFE_RE.search(life)
-    if not m:
-        return None, None
-    return (m.group(1) or None), (m.group(2) or None)
+    text = life.strip().strip("()").strip()
+    birth, *rest = [part.strip() for part in _DASH.split(text, maxsplit=1)]
+    death = rest[0] if rest else ""
+    if not birth and not death:
+        return None, "?"
+    return birth or None, _death(birth, death)
 
 
 # ---------------------------------------------------------------------------
@@ -112,8 +125,8 @@ class Composer:
     composer_id: int
     name: str                          # surname-first, e.g. "Bach, Johann Sebastian"
     country: Optional[str] = None      # ISO 3166-1 alpha-3, e.g. "DEU"
-    birth: Optional[str] = None        # year or ISO-ish date, e.g. "1685"
-    death: Optional[str] = None
+    birth: Optional[str] = None        # e.g. "1685", "c. 1521", "after 1500"
+    death: Optional[str] = None        # None: alive; "?": not known
     flourished: Optional[int] = None   # site sort key (approx. activity year)
     image: Optional[str] = None
     n_recordings: Optional[int] = None
@@ -131,7 +144,7 @@ class Composer:
             name=d.get("n", ""),
             country=d.get("nat"),
             birth=d.get("b"),
-            death=d.get("d"),
+            death=_death(d.get("b"), d.get("d")),
             flourished=d.get("f"),
             image=_abs_image(d.get("img")),
             n_recordings=d.get("rec"),

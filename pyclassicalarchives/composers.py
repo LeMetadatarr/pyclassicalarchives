@@ -14,10 +14,26 @@ Endpoints used:
 from __future__ import annotations
 
 import string
+import unicodedata
 from typing import Dict, Iterator, List, Optional
 
 from pyclassicalarchives._transport import get_json
 from pyclassicalarchives.types import Composer, ComposerDetail
+
+
+#: Letters that NFKD does not split into a plain letter and a mark.
+_LETTERS = str.maketrans({"\u00f8": "o", "\u0142": "l", "\u00e6": "ae", "\u0153": "oe",
+                          "\u0111": "d", "\u00f0": "d", "\u00fe": "th", "\u0131": "i"})
+
+
+def _exact(text: str) -> str:
+    return unicodedata.normalize("NFC", text).casefold()
+
+
+def _fold(text: str) -> str:
+    """*text* without case and accents (casefold also turns \u00df into ss)."""
+    parts = unicodedata.normalize("NFKD", text.casefold())
+    return "".join(c for c in parts if not unicodedata.combining(c)).translate(_LETTERS)
 
 
 class ComposerNotFound(Exception):
@@ -135,6 +151,9 @@ def search_composers(query: str, limit: Optional[int] = None) -> List[Composer]:
     name contains every query token, ranked by how early the strongest
     token matches.
 
+    Case and accents are ignored: ``"dvorak"`` also finds ``"Dvo\u0159\u00e1k"``. For a
+    query with accents, a name that has them comes first.
+
     Args:
         query: Free-text name fragment.
         limit: Cap the number of results returned.
@@ -147,7 +166,7 @@ def search_composers(query: str, limit: Optional[int] = None) -> List[Composer]:
 
         ca.search_composers("johann bach")   # multi-token also works
     """
-    tokens = [t for t in query.lower().split() if t]
+    tokens = _fold(query).split()
     if not tokens:
         return []
 
@@ -157,14 +176,17 @@ def search_composers(query: str, limit: Optional[int] = None) -> List[Composer]:
         for c in get_composers_by_letter(letter):
             seen.setdefault(c.composer_id, c)
 
-    phrase = query.lower().strip()
+    phrase = _fold(query).strip()
+    accented = _exact(query).strip()
+    if accented == phrase:
+        accented = ""
 
     def matches(c: Composer) -> bool:
-        hay = f"{c.name} {c.display_name}".lower()
+        hay = _fold(f"{c.name} {c.display_name}")
         return all(t in hay for t in tokens)
 
     def score(c: Composer) -> tuple:
-        name = c.display_name.lower()
+        name = _fold(c.display_name)
         # tier 0: exact name; 1: full-phrase substring; 2: tokens only.
         # shorter names break ties, so the plain composer beats arrangement
         # ("X / Y") and teacher/pupil composite entries.
@@ -176,7 +198,8 @@ def search_composers(query: str, limit: Optional[int] = None) -> List[Composer]:
             tier = 2
         # within a tier, more-recorded composers rank first (popularity),
         # then shorter names.
-        return (tier, -(c.n_recordings or 0), len(c.name))
+        exact = bool(accented) and accented in _exact(f"{c.name} {c.display_name}")
+        return (tier, not exact, -(c.n_recordings or 0), len(c.name))
 
     results = sorted((c for c in seen.values() if matches(c)), key=score)
     return results[:limit] if limit is not None else results
