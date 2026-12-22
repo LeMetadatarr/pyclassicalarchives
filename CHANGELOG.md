@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.1a6](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.1a6) (2026-12-22)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.1a5...0.0.1a6)
+
+**Merged pull requests:**
+
+- ci: run the release-label workflow on pull\_request [\#9](https://github.com/LeMetadatarr/pyclassicalarchives/pull/9) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.1a5](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.1a5) (2026-08-03)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.1a4...0.0.1a5)
