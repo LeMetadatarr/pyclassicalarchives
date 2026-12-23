@@ -39,6 +39,8 @@ Case and accents do not count: `dvorak` finds `Dvořák`. The order is:
 
 Each model has `site_id`, `url`, `to_dict()` and `to_external_ids_dict()`. `Composer` and `ComposerDetail` have `display_name`.
 
+`flourished` is a sort key of the site, not a year. `release_date` is `YYYY-MM-DD`. `category` is the top group of a work, and `category_path` is the list of all groups above it.
+
 `country` is a three-letter code such as `DEU`. `bio` is the biography without HTML. `works` holds the single works of the category tree, not the categories.
 
 ## Dates
