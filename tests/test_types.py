@@ -52,9 +52,9 @@ def test_composer_from_list():
 
 
 def test_parse_life():
-    assert _parse_life("(1685-1750)") == ("1685", "1750")
-    assert _parse_life("(1947/02/15-)") == ("1947/02/15", None)
-    assert _parse_life(None) == (None, None)
+    assert _parse_life("(1685-1750)")["birth_year"] == 1685
+    assert _parse_life("(1947/02/15-)")["death_status"] == "alive"
+    assert _parse_life(None)["death_status"] == "unknown"
 
 
 def test_flatten_works_is_recursive():
