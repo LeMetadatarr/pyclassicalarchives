@@ -1,93 +1,65 @@
 # pyclassicalarchives
+<!-- agent-hint
+covers: what the package does, install, one example, links
+source: pyclassicalarchives/__init__.py, pyproject.toml
+generated: no
+verify: python ../.github/scripts/check_examples.py
+see: docs/index.md
+-->
 
-A typed Python client for [Classical Archives](https://www.classicalarchives.com),
-one of the largest classical music catalogues on the web.
-
-The library wraps the site's public JSON API in dataclasses. Use it to browse
-curated and full A-Z composer lists, search by name, and fetch a composer's
-full page (biography, period, lifedates, **albums**, and **works**). Every
-model exposes a canonical id for de-duplication, and an optional
-[metadatarr](../metadatarr) provider cross-references that id with other
-sources.
+A typed Python client for [Classical Archives](https://www.classicalarchives.com), a catalogue of classical music. It reads composer lists and composer pages, with their works and albums. It needs no key.
 
 ## Install
 
+Python 3.11 or later.
+
 ```bash
-pip install pyclassicalarchives
-pip install pyclassicalarchives[stealth]   # adds curl-cffi (Chrome TLS), if ever gated
-pip install pyclassicalarchives[test]      # adds pytest
+uv venv
+source .venv/bin/activate
+uv pip install --prerelease=allow "pyclassicalarchives>=0.0.3a1"
 ```
 
-## 30-second tour
+## Example
+
+This example sends nothing to the site. A made-up function answers in place of the request.
 
 ```python
 import pyclassicalarchives as ca
+from pyclassicalarchives import composers
 
-# Curated lists
-for c in ca.get_notable_composers()[:5]:
-    print(c.composer_id, c.display_name, c.country,
-          c.birth or c.birth_text, c.death or c.death_text)
 
-# Search by name (surname-first or natural order both work)
-bach = ca.search_composers("johann sebastian bach")[0]
+def made_up(path, **params):
+    return [{"id": 1, "n": "Made, Up", "nat": "PRT", "b": "c. 1700", "d": "1750"}]
 
-# Full page: bio, period, albums, works
-detail = ca.fetch_composer(bach.composer_id)
-print(detail.life, detail.period)                 # (1685-1750) Baroque
-print(len(detail.albums), "albums,", len(detail.works), "works")
 
-# Canonical ids for dedup / cross-referencing
-print(detail.to_external_ids_dict())
-# {'classicalarchives_composer': '2113', 'classicalarchives_url': '.../composer/2113.html'}
+composers.get_json = made_up
+hit = ca.search_composers("up made")[0]
+print(hit.composer_id, hit.display_name, hit.birth_year, hit.death_year)
+print(hit.to_external_ids_dict()["classicalarchives_url"])
 ```
 
-## What you can fetch
-
-| Function | Returns | Source endpoint |
-|---|---|---|
-| `get_notable_composers()` | `List[Composer]` | `composer_list_notable.json` |
-| `get_must_know_composers()` | `List[Composer]` | `mustknow_composers.json` |
-| `get_composers_by_letter("B")` | `List[Composer]` | `composer_list_all.json?letter=` |
-| `iter_all_composers()` | `Iterator[Composer]` | the whole A-Z catalogue (lazy) |
-| `search_composers("mozart")` | `List[Composer]` | client-side over the by-letter lists |
-| `fetch_composer(id)` | `ComposerDetail` | `composer_page.json?composer_id=` |
-
-A `ComposerDetail` carries nested `albums: List[Album]` and `works: List[Work]`.
-The library flattens the works tree to leaf works, and tags each one with its
-full category path.
+```text
+1 Up Made 1700 1750
+https://www.classicalarchives.com/composer/1.html
+```
 
 ## Documentation
 
-Start with **[docs/quickstart.md](docs/quickstart.md)**, then:
+| Page | Content |
+| :--- | :--- |
+| [Index](docs/index.md) | The reading order |
+| [Quickstart](docs/quickstart.md) | Lists, search, composer pages |
+| [Reference](docs/api.md) | Functions, models, addresses |
+| [Advanced use](docs/advanced.md) | Session, errors, long walks |
+| [Canonical ids](docs/canonical_ids.md) | Ids for matching records |
+| [Dataset rows](docs/dataset.md) | Flat rows and JSONL |
 
-- [docs/api.md](docs/api.md): every function, every model field
-- [docs/advanced.md](docs/advanced.md): pagination, transport, error handling, rate limits
-- [docs/canonical_ids.md](docs/canonical_ids.md): canonical ids (how metadatarr consumes this)
-- [docs/dataset.md](docs/dataset.md): building a Hugging Face dataset
+[`examples/`](examples/) has numbered scripts. They send requests to the site.
 
-Runnable, numbered scripts live in [examples/](examples/).
+## Terms
 
-## Canonical ids and metadatarr
+You are responsible for the terms of Classical Archives.
 
-This package is a pure scraper. It exposes Classical Archives' stable ids
-through `site_id` and `to_external_ids_dict()`:
+## Licence
 
-```python
-bach = ca.search_composers("johann sebastian bach")[0]
-bach.to_external_ids_dict()
-# {'classicalarchives_composer': '2113',
-#  'classicalarchives_url': 'https://www.classicalarchives.com/composer/2113.html'}
-```
-
-The metadatarr resolver consumes these ids. The `MetadataProvider` itself
-lives in the [metadatarr](../metadatarr) repo
-(`metadatarr/resolve/providers/classicalarchives.py`), not here, so
-integration code stays out of client repos. Install both packages and
-metadatarr auto-discovers the provider. See
-[docs/canonical_ids.md](docs/canonical_ids.md).
-
-## Related projects
-
-- [metadatarr](https://github.com/LeMetadatarr/metadatarr): the resolver that
-  consumes this package's canonical ids to cross-reference composers across
-  metadata providers.
+Apache-2.0.
