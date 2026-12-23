@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.0.3a2](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.3a2) (2026-12-23)
+
+[Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.3a1...0.0.3a2)
+
+**Merged pull requests:**
+
+- docs: README, docs index, navigation and agent hints [\#18](https://github.com/LeMetadatarr/pyclassicalarchives/pull/18) ([openvoiceos-bot](https://github.com/openvoiceos-bot))
+
 ## [0.0.3a1](https://github.com/LeMetadatarr/pyclassicalarchives/tree/0.0.3a1) (2026-12-23)
 
 [Full Changelog](https://github.com/LeMetadatarr/pyclassicalarchives/compare/0.0.2a1...0.0.3a1)
