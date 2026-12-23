@@ -16,7 +16,7 @@ def main() -> None:
         hits = ca.search_composers(query, limit=3)
         print(f"{query!r} -> {len(hits)} hit(s)")
         for c in hits:
-            print(f"    [{c.composer_id}] {c.display_name}  ({c.country}, {c.birth}-{c.death})")
+            print(f"    [{c.composer_id}] {c.display_name}  ({c.country}, {c.birth or c.birth_text}-{c.death or c.death_text})")
         print()
 
 

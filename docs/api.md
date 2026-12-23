@@ -60,7 +60,10 @@ All models are `@dataclass`es. Shared interface:
 | `composer_id` | `int` | canonical id |
 | `name` | `str` | surname-first, e.g. `"Bach, Johann Sebastian"` |
 | `country` | `str \| None` | ISO 3166-1 **alpha-3**, e.g. `"DEU"` |
-| `birth` / `death` | `str \| None` | year or `YYYY/MM/DD` |
+| `birth` / `death` | `str \| None` | exact date: `YYYY`, `YYYY/MM` or `YYYY/MM/DD` |
+| `birth_text` / `death_text` | `str \| None` | a date that is not exact, as the site writes it: `"c. 1521"`, `"after 1500"`, `"?"` |
+| `birth_year` / `death_year` | `int \| None` | the year of an exact, `c.` or `1450/55` date |
+| `death_status` | `str` | `"alive"`, `"dead"` or `"unknown"` |
 | `flourished` | `int \| None` | site sort key (approximate activity) |
 | `image` | `str \| None` | absolute cover URL |
 | `n_recordings` | `int \| None` | recordings on the site |
@@ -81,7 +84,7 @@ Adds, beyond the list-level fields:
 |---|---|---|
 | `name` | `str` | here the **natural** `"First Last"` form |
 | `life` | `str \| None` | raw lifedates, e.g. `"(1685-1750)"` |
-| `birth` / `death` | `str \| None` | parsed from `life` |
+| `birth`, `death` and the other date fields | | parsed from `life`, as for `Composer` |
 | `period` | `str \| None` | e.g. `"Baroque"`, `"Contemporary"` |
 | `bio` | `str \| None` | plain-text biography (HTML stripped, entities decoded) |
 | `bio_html` | `List[str]` | the raw HTML fragments |
