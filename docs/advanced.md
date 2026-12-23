@@ -89,9 +89,12 @@ So `len(detail.works)` counts actual pieces, not category headers.
 The wire format uses terse keys. The dataclasses normalize them. A few
 things worth knowing:
 
-- List endpoints give clean `birth`/`death` years. The composer **page**
-  gives a combined `life` string (`"(1685-1750)"`), which the library also
-  parses into `birth`/`death`.
+- List endpoints give birth and death as texts. The composer **page** gives a
+  combined `life` string (`"(1685-1750)"`), which the library parses.
+- `birth`/`death` hold only exact dates. Another date (`"c. 1521"`,
+  `"after 1500"`, `"?"`) is in `birth_text`/`death_text`.
+  `birth_year`/`death_year` give the year as a number where one is known, and
+  `death_status` is `"alive"`, `"dead"` or `"unknown"`.
 - `country` is ISO 3166-1 **alpha-3** (`"DEU"`, `"USA"`, `"FRA"`).
 - Album `duration` is in **seconds**.
 

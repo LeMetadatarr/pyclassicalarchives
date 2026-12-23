@@ -41,7 +41,7 @@ notable = ca.get_notable_composers()
 print(len(notable), "notable composers")        # ~300+
 
 for c in notable[:5]:
-    print(c.composer_id, c.display_name, c.country, f"{c.birth}-{c.death or ''}")
+    print(c.composer_id, c.display_name, c.country, f"{c.birth or c.birth_text}-{c.death or c.death_text or ''}")
 ```
 
 `get_must_know_composers()` returns a smaller, curated "must know" set. These

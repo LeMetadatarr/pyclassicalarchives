@@ -25,7 +25,8 @@ import pyclassicalarchives as ca
 
 # Curated lists
 for c in ca.get_notable_composers()[:5]:
-    print(c.composer_id, c.display_name, c.country, c.birth, c.death)
+    print(c.composer_id, c.display_name, c.country,
+          c.birth or c.birth_text, c.death or c.death_text)
 
 # Search by name (surname-first or natural order both work)
 bach = ca.search_composers("johann sebastian bach")[0]
